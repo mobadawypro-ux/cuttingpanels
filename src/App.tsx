@@ -43,6 +43,7 @@ import {
   copyReportToClipboard,
   shareTextViaWhatsApp,
 } from './utils/exportShare';
+import {printDocument} from './utils/nativePrint';
 
 const THEME_SYNC_STORAGE_KEY = 'panel_cut_android_pwa_sync_theme_v1';
 
@@ -401,12 +402,17 @@ export default function App() {
   };
 
   const handlePrintPdf = () => {
+    const jobName = activeProject?.name
+      ? `تقرير تقطيع - ${activeProject.name}`
+      : 'تقرير تقطيع الألواح';
     setShowPrintPreview(false);
-    // Allow modal/UI to settle before invoking browser print sheet
+    // Allow modal/UI to settle before invoking native Android PrintManager or browser print sheet
     requestAnimationFrame(() => {
       setTimeout(() => {
-        window.print();
-      }, 60);
+        printDocument(jobName).catch(() => {
+          notify('تعذر فتح نافذة الطباعة على هذا الجهاز');
+        });
+      }, 120);
     });
   };
 
