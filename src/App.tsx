@@ -28,7 +28,10 @@ import {
   createDefaultCarpenterItems,
   createMaterialSheet,
   createUid,
+  loadAppStateFromPhone,
   loadProjectsFromStorage,
+  PROJECTS_STORAGE_KEY,
+  saveAppStateToPhone,
   saveProjectsToStorage,
 } from './data/defaults';
 import {computeMaterialPack} from './engine/packer';
@@ -67,6 +70,7 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
   const showPrintPreviewRef = useRef(false);
+  const [nativeStorageReady, setNativeStorageReady] = useState(!Capacitor.isNativePlatform());
   const [syncThemeWithWood, setSyncThemeWithWood] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem(THEME_SYNC_STORAGE_KEY);
@@ -79,10 +83,51 @@ export default function App() {
 
   const {isInstalled} = usePWAInstall();
 
-  // Persist projects immediately on change
+  // Hydrate saved projects from persistent phone internal storage on native Android
   useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let cancelled = false;
+    let hadLocalOnBoot = false;
+    try {
+      hadLocalOnBoot = !!localStorage.getItem(PROJECTS_STORAGE_KEY);
+    } catch {
+      hadLocalOnBoot = false;
+    }
+
+    loadAppStateFromPhone()
+      .then((stored) => {
+        if (cancelled) return;
+        if (stored && !hadLocalOnBoot) {
+          setProjects(stored.projects);
+          if (stored.activeProjectId) {
+            setActiveProjectId(stored.activeProjectId);
+          }
+          if (typeof stored.syncThemeWithWood === 'boolean') {
+            setSyncThemeWithWood(stored.syncThemeWithWood);
+          }
+          saveProjectsToStorage(stored.projects);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setNativeStorageReady(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Persist projects immediately on change (both localStorage and phone internal storage)
+  useEffect(() => {
+    if (!nativeStorageReady) return;
     saveProjectsToStorage(projects);
-  }, [projects]);
+    saveAppStateToPhone({
+      projects,
+      activeProjectId,
+      syncThemeWithWood,
+    });
+  }, [projects, activeProjectId, syncThemeWithWood, nativeStorageReady]);
 
   const activeProject = useMemo(() => {
     return projects.find((p) => p.id === activeProjectId) || projects[0];

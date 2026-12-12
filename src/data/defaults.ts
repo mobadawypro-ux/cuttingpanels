@@ -1,7 +1,16 @@
+import {Capacitor} from '@capacitor/core';
+import {Directory, Encoding, Filesystem} from '@capacitor/filesystem';
 import {CutItem, EdgeBanding, MaterialSheet, Project} from '../types/cutting';
 
 export const PROJECTS_STORAGE_KEY = 'panel_cut_android_pwa_projects_v1';
 export const ACTIVE_PROJECT_STORAGE_KEY = 'panel_cut_android_pwa_active_v1';
+const NATIVE_STORAGE_FILE = 'panel_cut_storage_v1.json';
+
+export interface StoredAppState {
+  projects: Project[];
+  activeProjectId?: string;
+  syncThemeWithWood?: boolean;
+}
 
 export const MATERIAL_SWATCHES = [
   {name: 'خشب طبيعي', color: '#D9C3A8'},
@@ -89,31 +98,50 @@ export function createMaterialSheet(
 }
 
 export function createInitialProjects(): Project[] {
-  const defaultMaterial = createMaterialSheet('ضلف خشبي (ورقة النجار)', {
-    woodCode: 'H3303',
-    swatchColor: '#D4B690',
+  const defaultMaterial = createMaterialSheet('الخامة الأساسية', {
+    woodCode: '',
+    swatchColor: '#D9C3A8',
     boardW: 122,
     boardH: 244,
     boardGrain: 'length',
     allowance: 0,
-    boardPrice: 1450,
-    edgePricePerMeter: 18,
-    cuttingFeePerBoard: 120,
+    boardPrice: 0,
+    edgePricePerMeter: 0,
+    cuttingFeePerBoard: 0,
     edgeWastePct: 10,
-    items: createDefaultCarpenterItems(),
+    items: [createBlankItem()],
     cutPieceKeys: [],
   });
 
   return [
     {
-      id: 'proj_default_1',
-      name: 'مطبخ — ورقة النجار',
-      clientName: 'مشروع تجريبي',
+      id: createUid('proj'),
+      name: 'مشروع جديد',
+      clientName: '',
       currency: 'ج.م',
       updatedAt: Date.now(),
       materials: [defaultMaterial],
     },
   ];
+}
+
+function isUntouchedLegacySample(projects: Project[]): boolean {
+  if (projects.length !== 1) return false;
+  const p = projects[0];
+  if (
+    p.id !== 'proj_default_1' ||
+    p.name !== 'مطبخ — ورقة النجار' ||
+    p.clientName !== 'مشروع تجريبي' ||
+    p.materials.length !== 1
+  ) {
+    return false;
+  }
+  const m = p.materials[0];
+  return (
+    m.name === 'ضلف خشبي (ورقة النجار)' &&
+    m.items.length === 17 &&
+    (m.cutPieceKeys?.length ?? 0) === 0
+  );
 }
 
 export function loadProjectsFromStorage(): Project[] {
@@ -122,11 +150,14 @@ export function loadProjectsFromStorage(): Project[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
+        if (isUntouchedLegacySample(parsed)) {
+          return createInitialProjects();
+        }
         return parsed;
       }
     }
   } catch {
-    // Ignore storage read errors and fall back to default project
+    // Ignore storage read errors and fall back to blank initial project
   }
   return createInitialProjects();
 }
@@ -136,5 +167,44 @@ export function saveProjectsToStorage(projects: Project[]): void {
     localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(projects));
   } catch {
     // Ignore storage quota errors
+  }
+}
+
+export async function loadAppStateFromPhone(): Promise<StoredAppState | null> {
+  if (!Capacitor.isNativePlatform()) return null;
+  try {
+    const result = await Filesystem.readFile({
+      path: NATIVE_STORAGE_FILE,
+      directory: Directory.Data,
+      encoding: Encoding.UTF8,
+    });
+    if (typeof result.data !== 'string' || !result.data.trim()) return null;
+    const parsed = JSON.parse(result.data) as StoredAppState;
+    if (!parsed || !Array.isArray(parsed.projects) || parsed.projects.length === 0) {
+      return null;
+    }
+    if (isUntouchedLegacySample(parsed.projects)) {
+      return {
+        ...parsed,
+        projects: createInitialProjects(),
+      };
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveAppStateToPhone(state: StoredAppState): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  try {
+    await Filesystem.writeFile({
+      path: NATIVE_STORAGE_FILE,
+      data: JSON.stringify(state),
+      directory: Directory.Data,
+      encoding: Encoding.UTF8,
+    });
+  } catch {
+    // Ignore native storage errors
   }
 }
