@@ -56,22 +56,26 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon
 
       - name: Sign Release APK (when keystore secrets are set)
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > release.jks
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
-          "$APKSIGNER" sign --ks release.jks \
-            --ks-pass "pass:$KEYSTORE_PASSWORD" \
-            --ks-key-alias "$KEY_ALIAS" \
-            --key-pass "pass:$KEY_PASSWORD" \
-            --out android/app/build/outputs/apk/release/app-release-signed.apk \
-            android/app/build/outputs/apk/release/app-release-unsigned.apk
-          rm -f release.jks
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > release.jks
+            APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
+            "$APKSIGNER" sign --ks release.jks \
+              --ks-pass "pass:$KEYSTORE_PASSWORD" \
+              --ks-key-alias "$KEY_ALIAS" \
+              --key-pass "pass:$KEY_PASSWORD" \
+              --out android/app/build/outputs/apk/release/app-release-signed.apk \
+              android/app/build/outputs/apk/release/app-release-unsigned.apk
+            rm -f release.jks
+            echo "SIGNED_RELEASE=true" >> "$GITHUB_ENV"
+          else
+            echo "No signing secrets configured; skipping release signing."
+          fi
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
@@ -81,7 +85,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload Signed Release APK
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        if: env.SIGNED_RELEASE == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: panel-cut-release-signed-apk
