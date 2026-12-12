@@ -4,10 +4,12 @@ import {
   ArrowLeft,
   ChevronDown,
   ChevronUp,
+  LayoutList,
   Palette,
   Plus,
   RotateCcw,
   SlidersHorizontal,
+  Table2,
   Trash2,
 } from 'lucide-react';
 import {createBlankItem, createDefaultCarpenterItems, createEdges} from '../data/defaults';
@@ -49,6 +51,7 @@ export const SizesTab: React.FC<SizesTabProps> = ({
   const [showBulkTools, setShowBulkTools] = useState(false);
   const [showColorPicker, setShowColorPicker] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [listView, setListView] = useState<'table' | 'cards'>('table');
 
   const quickWRef = useRef<HTMLInputElement>(null);
 
@@ -444,6 +447,34 @@ export const SizesTab: React.FC<SizesTabProps> = ({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          {/* Mobile view mode switcher (Table default) */}
+          <div className="inline-flex lg:hidden items-center p-0.5 rounded-xl bg-surface-subtle border border-border-warm">
+            <button
+              type="button"
+              onClick={() => setListView('table')}
+              className={`min-h-[36px] px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap ${
+                listView === 'table'
+                  ? 'bg-surface text-walnut-dark shadow-xs'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              <Table2 className="w-3.5 h-3.5" />
+              <span>جدول</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setListView('cards')}
+              className={`min-h-[36px] px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap ${
+                listView === 'cards'
+                  ? 'bg-surface text-walnut-dark shadow-xs'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              <LayoutList className="w-3.5 h-3.5" />
+              <span>كروت</span>
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={() => setShowBulkTools((v) => !v)}
@@ -558,8 +589,8 @@ export const SizesTab: React.FC<SizesTabProps> = ({
         </div>
       )}
 
-      {/* Mobile Touch Cards (< lg) */}
-      <div className="space-y-3 lg:hidden">
+      {/* Mobile Touch Cards (only when user switches to Cards on < lg) */}
+      <div className={`space-y-3 lg:hidden ${listView === 'cards' ? 'block' : 'hidden'}`}>
         {material.items.map((item, idx) => {
           const wNum = Number(item.w) || 0;
           const hNum = Number(item.h) || 0;
@@ -689,22 +720,29 @@ export const SizesTab: React.FC<SizesTabProps> = ({
         })}
       </div>
 
-      {/* Desktop Full Table (>= lg) */}
-      <div className="hidden lg:block rounded-2xl bg-surface border border-border-warm overflow-hidden">
+      {/* Responsive Full Table (Default on Mobile & Desktop) */}
+      <div
+        className={`${
+          listView === 'table' ? 'block' : 'hidden lg:block'
+        } rounded-2xl bg-surface border border-border-warm overflow-hidden`}
+      >
+        <div className="lg:hidden px-3 py-1.5 bg-surface-subtle/60 border-b border-border-warm/70 text-[11px] font-semibold text-ink-muted text-center">
+          اسحب الجدول أفقياً لعرض الشريط والمساحة واللوح والملاحظات
+        </div>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
+          <table className="w-full border-collapse text-xs sm:text-sm">
             <thead>
-              <tr className="bg-surface-subtle text-ink-muted text-xs font-extrabold border-b border-border-warm">
-                <th className="py-3 px-2.5 text-center w-10">م</th>
-                <th className="py-3 px-2.5 text-center">العرض (سم)</th>
-                <th className="py-3 px-2.5 text-center">الطول (سم)</th>
-                <th className="py-3 px-2.5 text-center">العدد</th>
-                <th className="py-3 px-2.5 text-center">اتجاه الثمرة</th>
-                <th className="py-3 px-2.5 text-center">شريط الحرف</th>
-                <th className="py-3 px-2.5 text-center">المساحة (م²)</th>
-                <th className="py-3 px-2.5 text-center">اللوح</th>
-                <th className="py-3 px-2.5 text-right">ملاحظة</th>
-                <th className="py-3 px-2.5 text-center w-12">حذف</th>
+              <tr className="bg-surface-subtle text-ink-muted text-[11px] sm:text-xs font-extrabold border-b border-border-warm whitespace-nowrap">
+                <th className="py-2.5 px-1.5 sm:px-2.5 text-center w-8">م</th>
+                <th className="py-2.5 px-1.5 sm:px-2.5 text-center">العرض</th>
+                <th className="py-2.5 px-1.5 sm:px-2.5 text-center">الطول</th>
+                <th className="py-2.5 px-1.5 sm:px-2.5 text-center">العدد</th>
+                <th className="py-2.5 px-1.5 sm:px-2.5 text-center">الثمرة</th>
+                <th className="py-2.5 px-1.5 sm:px-2.5 text-center">الشريط</th>
+                <th className="py-2.5 px-1.5 sm:px-2.5 text-center">اللوح</th>
+                <th className="py-2.5 px-1.5 sm:px-2.5 text-center">م²</th>
+                <th className="py-2.5 px-2 text-right">ملاحظة</th>
+                <th className="py-2.5 px-1.5 text-center w-10">حذف</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-warm/70">
@@ -719,17 +757,18 @@ export const SizesTab: React.FC<SizesTabProps> = ({
 
                 return (
                   <tr key={item.id} className="hover:bg-canvas/60 transition-colors">
-                    <td className="py-2 px-2 text-center text-xs font-bold text-ink-muted tabular-nums">
+                    <td className="py-1.5 px-1 sm:px-2 text-center text-xs font-bold text-ink-muted tabular-nums">
                       {idx + 1}
                     </td>
-                    <td className="py-2 px-2 text-center">
+                    <td className="py-1.5 px-1 sm:px-2 text-center">
                       <input
                         type="number"
+                        inputMode="decimal"
                         step="0.1"
                         min={1}
                         max={300}
                         value={item.w}
-                        placeholder="العرض"
+                        placeholder="عرض"
                         onChange={(e) =>
                           updateItem(idx, {
                             w:
@@ -738,17 +777,18 @@ export const SizesTab: React.FC<SizesTabProps> = ({
                                 : Math.max(0, parseFloat(e.target.value) || 0),
                           })
                         }
-                        className="w-20 h-9 px-2 rounded-lg border border-border-warm bg-canvas text-center font-bold tabular-nums focus:outline-none focus:border-walnut"
+                        className="w-16 sm:w-20 h-10 sm:h-9 px-1.5 sm:px-2 rounded-lg border border-border-warm bg-canvas text-center font-bold tabular-nums focus:outline-none focus:border-walnut"
                       />
                     </td>
-                    <td className="py-2 px-2 text-center">
+                    <td className="py-1.5 px-1 sm:px-2 text-center">
                       <input
                         type="number"
+                        inputMode="decimal"
                         step="0.1"
                         min={1}
                         max={400}
                         value={item.h}
-                        placeholder="الطول"
+                        placeholder="طول"
                         onChange={(e) =>
                           updateItem(idx, {
                             h:
@@ -757,26 +797,27 @@ export const SizesTab: React.FC<SizesTabProps> = ({
                                 : Math.max(0, parseFloat(e.target.value) || 0),
                           })
                         }
-                        className="w-20 h-9 px-2 rounded-lg border border-border-warm bg-canvas text-center font-bold tabular-nums focus:outline-none focus:border-walnut"
+                        className="w-16 sm:w-20 h-10 sm:h-9 px-1.5 sm:px-2 rounded-lg border border-border-warm bg-canvas text-center font-bold tabular-nums focus:outline-none focus:border-walnut"
                       />
                     </td>
-                    <td className="py-2 px-2 text-center">
+                    <td className="py-1.5 px-1 sm:px-2 text-center">
                       <input
                         type="number"
+                        inputMode="numeric"
                         min={1}
                         max={200}
                         value={item.qty}
                         onChange={(e) =>
                           updateItem(idx, {qty: Math.max(1, parseInt(e.target.value, 10) || 1)})
                         }
-                        className="w-16 h-9 px-2 rounded-lg border border-border-warm bg-canvas text-center font-bold tabular-nums focus:outline-none focus:border-walnut"
+                        className="w-13 sm:w-16 h-10 sm:h-9 px-1 sm:px-2 rounded-lg border border-border-warm bg-canvas text-center font-bold tabular-nums focus:outline-none focus:border-walnut"
                       />
                     </td>
-                    <td className="py-2 px-2 text-center">
+                    <td className="py-1.5 px-1 sm:px-2 text-center">
                       <select
                         value={item.grain}
                         onChange={(e) => updateItem(idx, {grain: e.target.value as GrainDirection})}
-                        className={`h-9 px-2 rounded-lg border text-xs font-bold focus:outline-none ${
+                        className={`h-10 sm:h-9 px-1.5 sm:px-2 rounded-lg border text-[11px] sm:text-xs font-bold focus:outline-none ${
                           item.grain === 'width'
                             ? 'bg-cross-blue-soft border-cross-blue/30 text-cross-blue'
                             : item.grain === 'free'
@@ -789,34 +830,35 @@ export const SizesTab: React.FC<SizesTabProps> = ({
                         <option value="free">حر ↻</option>
                       </select>
                     </td>
-                    <td className="py-2 px-2 text-center">
+                    <td className="py-1.5 px-1 sm:px-2 text-center">
                       <EdgeBandingControl
                         compact
                         edges={item.edges}
                         onChange={(edges) => updateItem(idx, {edges})}
                       />
                     </td>
-                    <td className="py-2 px-2 text-center font-mono text-xs font-semibold text-ink tabular-nums">
-                      {area}
-                    </td>
-                    <td className="py-2 px-2 text-center text-xs font-extrabold text-walnut-dark whitespace-nowrap">
+                    <td className="py-1.5 px-1.5 sm:px-2 text-center text-xs font-extrabold text-walnut-dark whitespace-nowrap">
                       {bNums.length > 0 ? `لوح ${bNums.join(' و ')}` : '-'}
                     </td>
-                    <td className="py-2 px-2">
+                    <td className="py-1.5 px-1.5 sm:px-2 text-center font-mono text-xs font-semibold text-ink tabular-nums">
+                      {area}
+                    </td>
+                    <td className="py-1.5 px-1.5 sm:px-2">
                       <input
                         type="text"
                         placeholder="ملاحظة..."
                         value={item.note}
                         onChange={(e) => updateItem(idx, {note: e.target.value})}
-                        className="w-full min-w-[140px] h-9 px-2.5 rounded-lg border border-border-warm bg-canvas text-xs font-semibold text-ink focus:outline-none focus:border-walnut"
+                        className="w-full min-w-[125px] h-10 sm:h-9 px-2.5 rounded-lg border border-border-warm bg-canvas text-xs font-semibold text-ink focus:outline-none focus:border-walnut"
                       />
                     </td>
-                    <td className="py-2 px-2 text-center">
+                    <td className="py-1.5 px-1 sm:px-2 text-center">
                       <button
                         type="button"
                         onClick={() => handleDeleteRow(idx)}
-                        className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-danger hover:bg-danger-soft transition cursor-pointer"
+                        className="h-10 w-10 sm:h-9 sm:w-9 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-danger hover:bg-danger-soft transition cursor-pointer"
                         title="حذف السطر"
+                        aria-label="حذف السطر"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -826,19 +868,19 @@ export const SizesTab: React.FC<SizesTabProps> = ({
               })}
             </tbody>
             <tfoot>
-              <tr className="bg-surface-subtle font-extrabold text-xs text-ink border-t border-border-warm">
-                <td colSpan={3} className="py-3 px-3 text-right">
-                  الإجمالي الكلي للخامة
+              <tr className="bg-surface-subtle font-extrabold text-xs text-ink border-t border-border-warm whitespace-nowrap">
+                <td colSpan={3} className="py-2.5 px-2.5 text-right">
+                  الإجمالي الكلي
                 </td>
-                <td className="py-3 px-2 text-center tabular-nums">{pack.totalQty}</td>
-                <td className="py-3 px-2 text-center text-ink-muted">-</td>
-                <td className="py-3 px-2 text-center tabular-nums">
+                <td className="py-2.5 px-1.5 text-center tabular-nums">{pack.totalQty}</td>
+                <td className="py-2.5 px-1.5 text-center text-ink-muted">-</td>
+                <td className="py-2.5 px-1.5 text-center tabular-nums">
                   {pack.grossEdgeMeters.toFixed(1)} م
                 </td>
-                <td className="py-3 px-2 text-center tabular-nums">
+                <td className="py-2.5 px-1.5 text-center tabular-nums">{pack.boardsCount} لوح</td>
+                <td className="py-2.5 px-1.5 text-center tabular-nums">
                   {pack.totalAreaM2.toFixed(2)} م²
                 </td>
-                <td className="py-3 px-2 text-center tabular-nums">{pack.boardsCount} لوح</td>
                 <td colSpan={2} />
               </tr>
             </tfoot>

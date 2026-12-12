@@ -11,8 +11,10 @@ import {
   Calculator,
   FolderKanban,
   LayoutGrid,
+  Printer,
   Ruler,
   Share2,
+  X,
 } from 'lucide-react';
 import {CostsTab} from './components/CostsTab';
 import {DiagramsTab} from './components/DiagramsTab';
@@ -63,6 +65,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('sizes');
   const activeTabRef = useRef<AppTab>('sizes');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [showPrintPreview, setShowPrintPreview] = useState(false);
+  const showPrintPreviewRef = useRef(false);
   const [syncThemeWithWood, setSyncThemeWithWood] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem(THEME_SYNC_STORAGE_KEY);
@@ -116,16 +120,22 @@ export default function App() {
     return computeMaterialPack(activeMaterial);
   }, [activeMaterial]);
 
-  // Sync Android hardware back button with in-app tab navigation
+  // Sync Android hardware back button with modals and in-app tab navigation
   useEffect(() => {
     activeTabRef.current = activeTab;
   }, [activeTab]);
 
   useEffect(() => {
+    showPrintPreviewRef.current = showPrintPreview;
+  }, [showPrintPreview]);
+
+  useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     let listenerHandle: {remove: () => Promise<void>} | null = null;
     CapApp.addListener('backButton', ({canGoBack}) => {
-      if (activeTabRef.current !== 'sizes') {
+      if (showPrintPreviewRef.current) {
+        setShowPrintPreview(false);
+      } else if (activeTabRef.current !== 'sizes') {
         setActiveTab('sizes');
       } else if (canGoBack) {
         window.history.back();
@@ -346,7 +356,13 @@ export default function App() {
   };
 
   const handlePrintPdf = () => {
-    window.print();
+    setShowPrintPreview(false);
+    // Allow modal/UI to settle before invoking browser print sheet
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        window.print();
+      }, 60);
+    });
   };
 
   if (!activeProject || !activeMaterial || !activePack) {
@@ -354,7 +370,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-dvh flex flex-col bg-canvas text-ink">
+    <div className="app-shell min-h-dvh flex flex-col bg-canvas text-ink">
       {/* Compact Sticky Top App Bar (54px + safe-area top for Android EdgeToEdge) */}
       <header className="no-print sticky top-0 z-30 pt-safe bg-surface/95 backdrop-blur-md border-b border-border-warm">
         <div className="max-w-7xl mx-auto h-[54px] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 lg:gap-8">
@@ -426,9 +442,20 @@ export default function App() {
               </div>
             </button>
 
-            <div className="text-xs font-extrabold text-walnut-dark tabular-nums">
-              {activePack.boardsCount} لوح · {activePack.totalQty} قطعة ·{' '}
-              {activePack.grossEdgeMeters.toFixed(1)} م شريط
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <div className="text-xs font-extrabold text-walnut-dark tabular-nums">
+                {activePack.boardsCount} لوح · {activePack.totalQty} قطعة ·{' '}
+                {activePack.grossEdgeMeters.toFixed(1)} م شريط
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPrintPreview(true)}
+                className="min-h-[38px] px-3 rounded-xl border border-border-warm bg-surface text-ink text-xs font-bold inline-flex items-center gap-1.5 hover:bg-surface-subtle transition cursor-pointer whitespace-nowrap"
+                title="معاينة وطباعة تقرير التقطيع A4 / PDF"
+              >
+                <Printer className="w-3.5 h-3.5 text-walnut" />
+                <span>طباعة / PDF</span>
+              </button>
             </div>
           </div>
 
@@ -547,6 +574,54 @@ export default function App() {
 
       {/* Offline Status Indicator */}
       <OfflineIndicator />
+
+      {/* Interactive A4 Print Preview Modal */}
+      {showPrintPreview && (
+        <div
+          className="no-print fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex flex-col pt-safe pb-safe sm:p-4"
+          onClick={() => setShowPrintPreview(false)}
+        >
+          <div
+            className="flex flex-col h-full w-full max-w-4xl mx-auto bg-surface sm:rounded-2xl overflow-hidden shadow-2xl border border-border-warm"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 px-4 py-3 bg-surface border-b border-border-warm shrink-0">
+              <div>
+                <h3 className="text-sm sm:text-base font-extrabold text-ink">
+                  معاينة التقرير قبل الطباعة (A4 / PDF)
+                </h3>
+                <p className="text-xs font-semibold text-ink-muted">
+                  تأكد من تفعيل «رسومات الخلفية / Background graphics» عند الحفظ كـ PDF إن لزم
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handlePrintPdf}
+                  className="min-h-[42px] px-4 rounded-xl bg-walnut text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 hover:bg-walnut-dark transition cursor-pointer whitespace-nowrap"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>طباعة / حفظ PDF الآن</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPrintPreview(false)}
+                  className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl bg-surface-subtle text-ink cursor-pointer"
+                  aria-label="إغلاق المعاينة"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto bg-surface-subtle p-3 sm:p-5">
+              <div className="max-w-[794px] mx-auto bg-white shadow-md rounded-xl overflow-hidden border border-border-warm">
+                <PrintReport project={activeProject} previewMode />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* A4 Full Print / PDF Report (visible only when printing) */}
       <PrintReport project={activeProject} />
