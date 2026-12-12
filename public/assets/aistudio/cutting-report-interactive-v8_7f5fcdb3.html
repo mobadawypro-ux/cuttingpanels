@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>برنامج تقطيع الألواح التفاعلي — تحكم كامل بالمقاسات واتجاه الثمرة</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --ink: #1e242b;
+      --muted: #64707d;
+      --border: #dfe3e8;
+      --accent: #2c3e50;
+      --accent-soft: #eef2f6;
+      --piece-fill: #e3d7c8;
+      --piece-new-fill: #d5e6dc;
+      --piece-cross-fill: #dce7f5;
+      --piece-border: #7a6652;
+      --piece-new-border: #2a6f4b;
+      --piece-cross-border: #2b5b9e;
+      --waste-fill: repeating-linear-gradient(
+        45deg,
+        #f9fafb,
+        #f9fafb 6px,
+        #eceff3 6px,
+        #eceff3 12px
+      );
+      --green: #1e7e4f;
+      --amber: #b4690e;
+      --red: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      padding: 20px 14px;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+      padding: 12px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .control-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-soft);
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+    }
+
+    .control-pill input {
+      width: 56px;
+      padding: 2px 5px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.84rem;
+      text-align: center;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #fff;
+    }
+
+    .control-pill select {
+      padding: 2px 6px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.82rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #fff;
+      color: var(--accent);
+      cursor: pointer;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 7px 13px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--accent-soft);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      background: #1f2d3b;
+    }
+
+    button.add-btn {
+      background: #e6f4ea;
+      color: var(--green);
+      border-color: #b7dfc4;
+    }
+
+    button.add-btn:hover {
+      background: #d4eddc;
+    }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+
+    button.danger:hover {
+      background: #fee2e2;
+    }
+
+    /* Report Sheet */
+    .report-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    }
+
+    header.report-header {
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 16px;
+      margin-bottom: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    header.report-header h1 {
+      font-size: 1.46rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    header.report-header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 2px;
+    }
+
+    .badge-box {
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    /* KPI Summary Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .kpi {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 16px;
+      background: #fafbfc;
+    }
+
+    .kpi .label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .kpi .value {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    .kpi .sub {
+      font-size: 0.78rem;
+      color: var(--green);
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .kpi.warn .value, .kpi.warn .sub {
+      color: var(--amber);
+    }
+
+    h2.section-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 24px 0 12px;
+      padding-right: 10px;
+      border-right: 4px solid var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .table-actions-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* Editable Table */
+    .table-wrap {
+      overflow-x: auto;
+      margin-bottom: 22px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 7px 8px;
+      text-align: center;
+    }
+
+    th {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #fafbfc;
+    }
+
+    tbody tr:hover {
+      background: #f1f5f9;
+    }
+
+    tfoot td {
+      background: var(--accent-soft);
+      font-weight: 800;
+    }
+
+    .cell-input {
+      width: 72px;
+      padding: 4px 6px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.9rem;
+      text-align: center;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      color: var(--ink);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .cell-input:focus {
+      outline: none;
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(30, 126, 79, 0.15);
+      background: #f0fdf4;
+    }
+
+    .cell-input.qty-input {
+      width: 56px;
+    }
+
+    .cell-input.note-input {
+      width: 155px;
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-align: right;
+    }
+
+    .grain-select {
+      padding: 4px 6px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.82rem;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .grain-select.cross {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1e40af;
+    }
+
+    .grain-select.free {
+      background: #fefce8;
+      border-color: #fde047;
+      color: #854d0e;
+    }
+
+    .del-row-btn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 1rem;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+
+    .del-row-btn:hover {
+      color: var(--red);
+      background: #fee2e2;
+    }
+
+    .tag-latest {
+      display: inline-block;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 1px 8px;
+      border-radius: 99px;
+    }
+
+    .tag-base {
+      display: inline-block;
+      background: #eef2f6;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 1px 8px;
+      border-radius: 99px;
+    }
+
+    /* Visual Boards Section */
+    .boards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 20px;
+      margin-top: 12px;
+    }
+
+    .board-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: #fff;
+      break-inside: avoid;
+    }
+
+    .board-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .board-title {
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+
+    .board-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .grain-note {
+      font-size: 0.76rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 10px;
+      text-align: center;
+      background: #fef8ee;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    /* Proportional Board Canvas */
+    .board-visual-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 4px 0;
+    }
+
+    .board-canvas {
+      position: relative;
+      width: 264px;
+      height: 528px;
+      background: var(--waste-fill);
+      border: 2px solid #4a5568;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
+      direction: ltr;
+    }
+
+    .cut-piece {
+      position: absolute;
+      background: var(--piece-fill);
+      border: 1.5px solid var(--piece-border);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      font-size: 0.66rem;
+      font-weight: 800;
+      color: #2b2118;
+      line-height: 1.15;
+      padding: 2px;
+      overflow: hidden;
+      transition: all 0.15s ease;
+    }
+
+    .cut-piece.highlight {
+      background: var(--piece-new-fill);
+      border-color: var(--piece-new-border);
+      color: #143d27;
+    }
+
+    .cut-piece.cross-grain {
+      background: var(--piece-cross-fill);
+      border-color: var(--piece-cross-border);
+      color: #1e3a8a;
+    }
+
+    .cut-piece:hover {
+      filter: brightness(0.95);
+      z-index: 5;
+    }
+
+    .cut-piece .grain-tag {
+      font-size: 0.56rem;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    .board-notes {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--ink);
+      background: #fafbfc;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .board-notes ul {
+      padding-right: 16px;
+    }
+
+    .board-notes li {
+      margin-bottom: 2px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      background: #fafbfc;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 10px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .alert-box {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: var(--red);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .workshop-rules {
+      margin-top: 22px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-right: 4px solid var(--green);
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-size: 0.86rem;
+    }
+
+    .workshop-rules h3 {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--green);
+      margin-bottom: 5px;
+    }
+
+    .workshop-rules ul {
+      padding-right: 20px;
+    }
+
+    .workshop-rules li {
+      margin-bottom: 3px;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .toolbar, .no-print {
+        display: none !important;
+      }
+      .report-card {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+      }
+      .cell-input, .grain-select {
+        border: none;
+        background: transparent !important;
+        padding: 0;
+        width: auto;
+        appearance: none;
+        -webkit-appearance: none;
+      }
+      .boards-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .board-canvas {
+        width: 210px;
+        height: 420px;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .cut-piece {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Action Toolbar -->
+    <div class="toolbar">
+      <div class="toolbar-controls">
+        <div class="control-pill">
+          <span>مقاس اللوح:</span>
+          <input type="number" id="boardWInput" value="122" step="1" min="50" max="300" onchange="recalculateAll()" title="عرض اللوح (سم)">
+          <span>×</span>
+          <input type="number" id="boardHInput" value="244" step="1" min="100" max="400" onchange="recalculateAll()" title="طول اللوح (سم)">
+          <span>سم</span>
+        </div>
+
+        <div class="control-pill">
+          <span>ثمرة اللوح:</span>
+          <select id="boardGrainSelect" onchange="recalculateAll()" title="اتجاه ثمرة اللوح الكامل">
+            <option value="length" selected>طولي (↕ مع الطول 244)</option>
+            <option value="width">عرضي (↔ مع العرض 122)</option>
+            <option value="none">سادة / بدون ثمرة (تدوير حر)</option>
+          </select>
+        </div>
+
+        <div class="control-pill" title="إضافة زيادة تصفية على كل قطعة">
+          <span>رفة (+سم):</span>
+          <input type="number" id="allowanceInput" value="0" step="0.1" min="0" max="3" onchange="recalculateAll()">
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="danger" onclick="clearAllRows()" title="مسح جميع المقاسات والبدء بجدول فارغ">🗑️ مسح الكل والبدء من الصفر</button>
+        <button onclick="resetDefaults()" title="استرجاع قائمة الـ 29 قطعة الأصلية">↩ استرجاع الأصل</button>
+        <button class="primary" onclick="window.print()">طباعة / PDF</button>
+      </div>
+    </div>
+
+    <div class="report-card">
+      <header class="report-header">
+        <div>
+          <h1>بيان ومخطط تقطيع الألواح التفاعلي</h1>
+          <p id="headerSubtitle">تحكم كامل في المقاسات واتجاه الثمرة (طولي / عرضي / حر) مع التحديث الفوري للرسم</p>
+        </div>
+        <div class="badge-box" id="totalBoardsBadge">
+          إجمالي الألواح المطلوبة: 3 ألواح
+        </div>
+      </header>
+
+      <div class="alert-box" id="oversizeAlert"></div>
+
+      <!-- KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="label">إجمالي عدد القطع</div>
+          <div class="value" id="kpiTotalQty">29 قطعة</div>
+          <div class="sub" id="kpiRowsSub">17 مقاس في الجدول</div>
+        </div>
+        <div class="kpi" id="kpiBoardsCard">
+          <div class="label">عدد الألواح المطلوبة</div>
+          <div class="value" id="kpiBoardsCount">3 ألواح</div>
+          <div class="sub" id="kpiBoardsSub">حسب اتجاه الثمرة المحدد</div>
+        </div>
+        <div class="kpi">
+          <div class="label">إجمالي مساحة التقطيع</div>
+          <div class="value" id="kpiNetArea">6.59 م²</div>
+          <div class="sub" id="kpiGrossArea">مساحة اللوح الواحد: 2.98 م²</div>
+        </div>
+        <div class="kpi">
+          <div class="label">نسبة استغلال الألواح</div>
+          <div class="value" id="kpiEfficiency">73.8%</div>
+          <div class="sub" id="kpiWaste">فضلات وهالك: 26.2%</div>
+        </div>
+      </div>
+
+      <!-- Inventory Table -->
+      <h2 class="section-title">
+        <span>1. جدول المقاسات واتجاه الثمرة</span>
+        <div class="table-actions-bar no-print">
+          <button class="add-btn" onclick="addNewRow(true)">+ إضافة سطر جديد</button>
+          <button class="danger" onclick="clearAllRows()">🗑️ حذف كل المقاسات</button>
+        </div>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>م</th>
+              <th>العرض (سم)</th>
+              <th>الطول (سم)</th>
+              <th>العدد</th>
+              <th>اتجاه الثمرة للقطعة</th>
+              <th>المساحة (م²)</th>
+              <th>اللوح</th>
+              <th>ملاحظة</th>
+              <th class="no-print">حذف</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryBody"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3">الإجمالي الكلي</td>
+              <td id="footTotalQty">29</td>
+              <td>-</td>
+              <td id="footTotalArea">6.59 م²</td>
+              <td id="footTotalBoards">3 ألواح</td>
+              <td colspan="2"></td>
+            </tr>
+          </tfoot>
+        </table>
+        <div class="no-print" style="margin-top: 8px; display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="add-btn" onclick="addNewRow(true)">+ إضافة سطر جديد</button>
+          <button onclick="setAllGrain('length')">تعيين الكل: ثمرة طولي ↕</button>
+          <button onclick="setAllGrain('width')">تعيين الكل: ثمرة عرضي ↔</button>
+          <button onclick="setAllGrain('free')">تعيين الكل: حر (سادة) ↻</button>
+        </div>
+      </div>
+
+      <!-- Cutting Diagrams -->
+      <h2 class="section-title">
+        <span>2. مخطط التقطيع على الألواح</span>
+      </h2>
+      <div class="boards-grid" id="boardsContainer"></div>
+
+      <!-- Workshop Notes -->
+      <div class="workshop-rules">
+        <h3>شرح خيارات اتجاه الثمرة والحذف السريع:</h3>
+        <ul>
+          <li><strong>مسح الكل والكتابة من جديد:</strong> اضغط على زر <strong>"مسح الكل والبدء من الصفر"</strong> لتفريغ الجدول بالكامل وفتح سطر جديد جاهز للكتابة مباشرة (يمكنك الضغط على <strong>Enter</strong> داخل خانة العدد أو الملاحظة لإضافة سطر جديد تلقائياً).</li>
+          <li><strong>اتجاه الثمرة للقطعة (طولي / عرضي / حر):</strong>
+            <strong>"طولي ↕"</strong> يجعل ثمرة الخشب ماشية مع <strong>طول الضلفة</strong>؛ و<strong>"عرضي ↔"</strong> يجعل ثمرة الخشب ماشية مع <strong>عرض الضلفة</strong> (فيتم تدوير القطعة 90° على اللوح تلقائياً)؛ و<strong>"حر (سادة) ↻"</strong> يسمح للبرنامج بتدوير القطعة في أي اتجاه لتقليل الهالك.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'cutting_report_full_control_v8';
+
+    const defaultItems = [
+      { id: 1,  w: 33,   h: 149.5, qty: 1, grain: 'length', note: 'ورقة النجار (يمين 1)' },
+      { id: 2,  w: 40,   h: 137.5, qty: 1, grain: 'length', note: 'ورقة النجار (يمين 2)' },
+      { id: 3,  w: 40,   h: 82.5,  qty: 1, grain: 'length', note: 'ورقة النجار (يمين 10)' },
+      { id: 4,  w: 33,   h: 82,    qty: 1, grain: 'length', note: 'ورقة النجار (يمين 8)' },
+      { id: 5,  w: 45,   h: 70,    qty: 1, grain: 'length', note: 'ورقة النجار (يمين 3)' },
+      { id: 6,  w: 39,   h: 70,    qty: 1, grain: 'length', note: 'ورقة النجار (يمين 4)' },
+      { id: 7,  w: 36,   h: 70,    qty: 1, grain: 'length', note: 'ورقة النجار (يسار 9)' },
+      { id: 8,  w: 35,   h: 70,    qty: 2, grain: 'length', note: 'ورقة النجار (يمين 12 + يسار 8)' },
+      { id: 9,  w: 34.5, h: 70,    qty: 2, grain: 'length', note: 'ورقة النجار (يمين 6 و 13)' },
+      { id: 10, w: 34,   h: 70,    qty: 1, grain: 'length', note: 'ورقة النجار (يمين 5)' },
+      { id: 11, w: 33,   h: 70,    qty: 2, grain: 'length', note: 'ورقة النجار (يمين 9 و 11)' },
+      { id: 12, w: 32,   h: 70,    qty: 1, grain: 'length', note: 'إضافة (صافي 31.5×69.5)' },
+      { id: 13, w: 30,   h: 70,    qty: 4, grain: 'length', note: 'ورقة النجار (يمين 7 و 14 + يسار 6 و 7)' },
+      { id: 14, w: 28,   h: 70,    qty: 1, grain: 'length', note: 'ورقة النجار (يمين 15)' },
+      { id: 15, w: 55,   h: 24.5,  qty: 4, grain: 'length', note: 'ورقة النجار (يسار 1 و 5)' },
+      { id: 16, w: 53,   h: 24,    qty: 4, grain: 'length', note: 'ورقة النجار (يسار 2 و 3)' },
+      { id: 17, w: 53,   h: 23,    qty: 1, grain: 'length', note: 'ورقة النجار (يسار 4)' },
+    ];
+
+    let items = loadItems();
+
+    function loadItems() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(defaultItems));
+    }
+
+    function saveItems() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      } catch (e) {}
+    }
+
+    function clearAllRows() {
+      items = [{ id: 1, w: '', h: '', qty: 1, grain: 'length', note: '' }];
+      saveItems();
+      recalculateAll();
+      setTimeout(() => {
+        const firstInput = document.querySelector('#inventoryBody input[data-field="w"]');
+        if (firstInput) firstInput.focus();
+      }, 30);
+    }
+
+    function resetDefaults() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+      items = JSON.parse(JSON.stringify(defaultItems));
+      document.getElementById('boardWInput').value = 122;
+      document.getElementById('boardHInput').value = 244;
+      document.getElementById('boardGrainSelect').value = 'length';
+      document.getElementById('allowanceInput').value = 0;
+      recalculateAll();
+    }
+
+    function updateItem(index, field, value) {
+      if (field === 'note' || field === 'grain') {
+        items[index][field] = value;
+      } else if (field === 'qty') {
+        const num = parseInt(value, 10);
+        items[index].qty = isNaN(num) || num < 1 ? 1 : num;
+      } else {
+        if (value === '') {
+          items[index][field] = '';
+        } else {
+          const num = parseFloat(value);
+          if (!isNaN(num) && num >= 0) {
+            items[index][field] = Math.round(num * 100) / 100;
+          }
+        }
+      }
+      saveItems();
+      recalculateAll();
+    }
+
+    function handleRowKeydown(e, index) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (index === items.length - 1) {
+          addNewRow(true);
+        } else {
+          const nextW = document.querySelector(`#inventoryBody tr:nth-child(${index + 2}) input[data-field="w"]`);
+          if (nextW) nextW.focus();
+        }
+      }
+    }
+
+    function addNewRow(focusNew = false) {
+      const nextId = items.length ? Math.max(...items.map(i => i.id || 0)) + 1 : 1;
+      items.push({ id: nextId, w: '', h: '', qty: 1, grain: 'length', note: '' });
+      saveItems();
+      recalculateAll();
+      if (focusNew) {
+        setTimeout(() => {
+          const lastW = document.querySelector(`#inventoryBody tr:last-child input[data-field="w"]`);
+          if (lastW) lastW.focus();
+        }, 30);
+      }
+    }
+
+    function deleteRow(index) {
+      items.splice(index, 1);
+      if (items.length === 0) {
+        items.push({ id: 1, w: '', h: '', qty: 1, grain: 'length', note: '' });
+      }
+      saveItems();
+      recalculateAll();
+    }
+
+    function setAllGrain(grainVal) {
+      items.forEach(it => { it.grain = grainVal; });
+      saveItems();
+      recalculateAll();
+    }
+
+    /**
+     * Determine allowed placements (pw, ph, rotated) for a piece given boardGrain and pieceGrain
+     * boardW is horizontal (X), boardH is vertical (Y).
+     */
+    function getAllowedOrientations(gw, gh, pieceGrain, boardGrain) {
+      if (boardGrain === 'none' || pieceGrain === 'free') {
+        if (Math.abs(gw - gh) < 1e-6) return [{ pw: gw, ph: gh, rotated: false }];
+        return [
+          { pw: gw, ph: gh, rotated: false },
+          { pw: gh, ph: gw, rotated: true }
+        ];
+      }
+
+      // If boardGrain === 'length' (vertical along boardH):
+      //   pieceGrain === 'length' => grain along gh => gh must be vertical => (gw, gh, false)
+      //   pieceGrain === 'width'  => grain along gw => gw must be vertical => (gh, gw, true)
+      // If boardGrain === 'width' (horizontal along boardW):
+      //   pieceGrain === 'length' => grain along gh => gh must be horizontal => (gh, gw, true)
+      //   pieceGrain === 'width'  => grain along gw => gw must be horizontal => (gw, gh, false)
+      const alignHeightVertically =
+        (boardGrain === 'length' && pieceGrain === 'length') ||
+        (boardGrain === 'width' && pieceGrain === 'width');
+
+      if (alignHeightVertically) {
+        return [{ pw: gw, ph: gh, rotated: false }];
+      } else {
+        return [{ pw: gh, ph: gw, rotated: true }];
+      }
+    }
+
+    /**
+     * MaxRects 2D Bin Packing supporting per-piece orientation rules
+     */
+    function packPieces(piecesList, boardW, boardH, boardGrain) {
+      if (!piecesList.length) return [];
+      const EPS = 1e-6;
+
+      function runMaxRects(sortedPieces, mode) {
+        const boards = [];
+
+        function createBoard() {
+          return {
+            free: [{ x: 0, y: 0, w: boardW, h: boardH }],
+            placed: []
+          };
+        }
+
+        function compareTuple(a, b) {
+          for (let i = 0; i < a.length; i++) {
+            if (a[i] < b[i] - EPS) return -1;
+            if (a[i] > b[i] + EPS) return 1;
+          }
+          return 0;
+        }
+
+        function scoreRect(r, w, h) {
+          const remW = r.w - w;
+          const remH = r.h - h;
+          if (mode === 'bssf') return [Math.min(remW, remH), Math.max(remW, remH), r.y, r.x];
+          if (mode === 'blsf') return [Math.max(remW, remH), Math.min(remW, remH), r.y, r.x];
+          if (mode === 'baf')  return [r.w * r.h - w * h, Math.min(remW, remH), r.y, r.x];
+          return [r.y + h, r.x];
+        }
+
+        function placeInBoard(board, p) {
+          const orientations = getAllowedOrientations(p.gw, p.gh, p.grain, boardGrain);
+          let bestIdx = -1;
+          let bestOrient = null;
+          let bestScore = null;
+
+          for (let i = 0; i < board.free.length; i++) {
+            const r = board.free[i];
+            for (const orient of orientations) {
+              if (orient.pw <= r.w + EPS && orient.ph <= r.h + EPS) {
+                const sc = scoreRect(r, orient.pw, orient.ph);
+                if (bestScore === null || compareTuple(sc, bestScore) < 0) {
+                  bestScore = sc;
+                  bestIdx = i;
+                  bestOrient = orient;
+                }
+              }
+            }
+          }
+
+          if (bestIdx === -1) return false;
+
+          const chosen = board.free[bestIdx];
+          const px = chosen.x;
+          const py = chosen.y;
+          const w = bestOrient.pw;
+          const h = bestOrient.ph;
+
+          board.placed.push({
+            ...p,
+            x: px,
+            y: py,
+            pw: w,
+            ph: h,
+            rotated: bestOrient.rotated
+          });
+
+          const newFree = [];
+          for (let i = 0; i < board.free.length; i++) {
+            const fr = board.free[i];
+            if (px >= fr.x + fr.w - EPS || px + w <= fr.x + EPS ||
+                py >= fr.y + fr.h - EPS || py + h <= fr.y + EPS) {
+              newFree.push(fr);
+            } else {
+              if (px > fr.x + EPS) {
+                newFree.push({ x: fr.x, y: fr.y, w: Math.round((px - fr.x) * 1000) / 1000, h: fr.h });
+              }
+              if (px + w < fr.x + fr.w - EPS) {
+                newFree.push({
+                  x: Math.round((px + w) * 1000) / 1000,
+                  y: fr.y,
+                  w: Math.round((fr.x + fr.w - (px + w)) * 1000) / 1000,
+                  h: fr.h
+                });
+              }
+              if (py > fr.y + EPS) {
+                newFree.push({ x: fr.x, y: fr.y, w: fr.w, h: Math.round((py - fr.y) * 1000) / 1000 });
+              }
+              if (py + h < fr.y + fr.h - EPS) {
+                newFree.push({
+                  x: fr.x,
+                  y: Math.round((py + h) * 1000) / 1000,
+                  w: fr.w,
+                  h: Math.round((fr.y + fr.h - (py + h)) * 1000) / 1000
+                });
+              }
+            }
+          }
+
+          const pruned = [];
+          for (let i = 0; i < newFree.length; i++) {
+            const a = newFree[i];
+            if (a.w < 0.5 || a.h < 0.5) continue;
+            let contained = false;
+            for (let j = 0; j < newFree.length; j++) {
+              if (i === j) continue;
+              const b = newFree[j];
+              if (a.x >= b.x - EPS && a.y >= b.y - EPS &&
+                  a.x + a.w <= b.x + b.w + EPS && a.y + a.h <= b.y + b.h + EPS) {
+                contained = true;
+                break;
+              }
+            }
+            if (!contained) pruned.push(a);
+          }
+          board.free = pruned;
+          return true;
+        }
+
+        for (let i = 0; i < sortedPieces.length; i++) {
+          const p = sortedPieces[i];
+          let done = false;
+          for (let bIdx = 0; bIdx < boards.length; bIdx++) {
+            if (placeInBoard(boards[bIdx], p)) {
+              done = true;
+              break;
+            }
+          }
+          if (!done) {
+            const nb = createBoard();
+            if (placeInBoard(nb, p)) {
+              boards.push(nb);
+            }
+          }
+        }
+        return boards;
+      }
+
+      const sortStrategies = [
+        [...piecesList].sort((a, b) => (b.gh - a.gh) || (b.gw - a.gw)),
+        [...piecesList].sort((a, b) => (b.gw * b.gh) - (a.gw * a.gh)),
+        [...piecesList].sort((a, b) => (b.gw + b.gh) - (a.gw + a.gh)),
+        [...piecesList].sort((a, b) => Math.max(b.gw, b.gh) - Math.max(a.gw, a.gh)),
+      ];
+
+      const modes = ['bssf', 'baf', 'blsf', 'bl'];
+      let bestBoards = null;
+      let bestLastBoardMaxFree = -1;
+
+      for (const mode of modes) {
+        for (const strat of sortStrategies) {
+          const res = runMaxRects(strat, mode);
+          const lastBoard = res[res.length - 1];
+          const maxFree = lastBoard && lastBoard.free.length
+            ? Math.max(...lastBoard.free.map(r => r.w * r.h))
+            : 0;
+
+          if (!bestBoards || res.length < bestBoards.length ||
+              (res.length === bestBoards.length && maxFree > bestLastBoardMaxFree)) {
+            bestBoards = res;
+            bestLastBoardMaxFree = maxFree;
+          }
+        }
+      }
+
+      return bestBoards || [];
+    }
+
+    function recalculateAll() {
+      const boardW = parseFloat(document.getElementById('boardWInput').value) || 122;
+      const boardH = parseFloat(document.getElementById('boardHInput').value) || 244;
+      const boardGrain = document.getElementById('boardGrainSelect').value;
+      const allowanceVal = parseFloat(document.getElementById('allowanceInput').value);
+      const allowance = isNaN(allowanceVal) ? 0 : allowanceVal;
+
+      const grainTextMap = {
+        length: `ثمرة اللوح: طولي ↕ (${boardH} سم)`,
+        width: `ثمرة اللوح: عرضي ↔ (${boardW} سم)`,
+        none: `اللوح: سادة / بدون ثمرة (تدوير حر)`
+      };
+
+      document.getElementById('headerSubtitle').textContent =
+        `مقاس اللوح: ${boardH} × ${boardW} سم | ${grainTextMap[boardGrain]} | رفة: +${allowance} سم`;
+
+      const allPieces = [];
+      const oversized = [];
+      let totalQty = 0;
+      let totalArea = 0;
+      let validRowCount = 0;
+
+      items.forEach((item, idx) => {
+        const wNum = parseFloat(item.w);
+        const hNum = parseFloat(item.h);
+        const qtyNum = parseInt(item.qty, 10) || 0;
+        const pGrain = item.grain || 'length';
+
+        if (!isNaN(wNum) && wNum > 0 && !isNaN(hNum) && hNum > 0 && qtyNum > 0) {
+          validRowCount++;
+          const gw = Math.round((wNum + allowance) * 100) / 100;
+          const gh = Math.round((hNum + allowance) * 100) / 100;
+          totalQty += qtyNum;
+          totalArea += (gw * gh * qtyNum) / 10000;
+
+          const allowed = getAllowedOrientations(gw, gh, pGrain, boardGrain);
+          const fits = allowed.some(o => o.pw <= boardW + 1e-6 && o.ph <= boardH + 1e-6);
+
+          if (!fits) {
+            oversized.push(`${wNum}×${hNum} (${pGrain === 'length' ? 'طولي' : pGrain === 'width' ? 'عرضي' : 'حر'})`);
+          } else {
+            for (let q = 0; q < qtyNum; q++) {
+              allPieces.push({
+                rowIdx: idx,
+                id: item.id,
+                w: wNum,
+                h: hNum,
+                gw,
+                gh,
+                grain: pGrain,
+                label: `${gw}×${gh}`
+              });
+            }
+          }
+        }
+      });
+
+      const alertBox = document.getElementById('oversizeAlert');
+      if (oversized.length > 0) {
+        alertBox.style.display = 'block';
+        alertBox.textContent = `تنبيه: المقاسات التالية لا تتسع في اللوح (${boardW}×${boardH} سم) حسب اتجاه الثمرة المحدد لها: ${oversized.join(' ، ')}`;
+      } else {
+        alertBox.style.display = 'none';
+      }
+
+      const boards = packPieces(allPieces, boardW, boardH, boardGrain);
+      const boardsCount = boards.length;
+
+      const rowBoardsMap = {};
+      boards.forEach((b, bIdx) => {
+        b.placed.forEach(p => {
+          if (!rowBoardsMap[p.rowIdx]) rowBoardsMap[p.rowIdx] = new Set();
+          rowBoardsMap[p.rowIdx].add(bIdx + 1);
+        });
+      });
+
+      const tbody = document.getElementById('inventoryBody');
+      tbody.innerHTML = items.map((item, idx) => {
+        const wNum = parseFloat(item.w);
+        const hNum = parseFloat(item.h);
+        const qtyNum = parseInt(item.qty, 10) || 1;
+        const pGrain = item.grain || 'length';
+        const hasDims = !isNaN(wNum) && wNum > 0 && !isNaN(hNum) && hNum > 0;
+
+        const gw = hasDims ? Math.round((wNum + allowance) * 100) / 100 : 0;
+        const gh = hasDims ? Math.round((hNum + allowance) * 100) / 100 : 0;
+        const area = hasDims ? ((gw * gh * qtyNum) / 10000).toFixed(3) : '0.000';
+        const bNums = rowBoardsMap[idx] ? Array.from(rowBoardsMap[idx]).sort((a,b)=>a-b).join(' و ') : '-';
+
+        const grainClass = pGrain === 'width' ? 'cross' : (pGrain === 'free' ? 'free' : '');
+
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>
+              <input type="number" class="cell-input" data-field="w" placeholder="العرض"
+                     step="0.1" min="1" max="300"
+                     value="${item.w}"
+                     onchange="updateItem(${idx}, 'w', this.value)"
+                     onkeydown="handleRowKeydown(event, ${idx})">
+            </td>
+            <td>
+              <input type="number" class="cell-input" data-field="h" placeholder="الطول"
+                     step="0.1" min="1" max="400"
+                     value="${item.h}"
+                     onchange="updateItem(${idx}, 'h', this.value)"
+                     onkeydown="handleRowKeydown(event, ${idx})">
+            </td>
+            <td>
+              <input type="number" class="cell-input qty-input" data-field="qty"
+                     step="1" min="1" max="100"
+                     value="${qtyNum}"
+                     onchange="updateItem(${idx}, 'qty', this.value)"
+                     onkeydown="handleRowKeydown(event, ${idx})">
+            </td>
+            <td>
+              <select class="grain-select ${grainClass}" onchange="updateItem(${idx}, 'grain', this.value)">
+                <option value="length" ${pGrain === 'length' ? 'selected' : ''}>طولي ↕ (مع الطول)</option>
+                <option value="width"  ${pGrain === 'width'  ? 'selected' : ''}>عرضي ↔ (مع العرض)</option>
+                <option value="free"   ${pGrain === 'free'   ? 'selected' : ''}>حر (سادة) ↻</option>
+              </select>
+            </td>
+            <td>${area}</td>
+            <td><strong>${bNums !== '-' ? 'لوح ' + bNums : '-'}</strong></td>
+            <td>
+              <input type="text" class="cell-input note-input" placeholder="ملاحظة..."
+                     value="${item.note || ''}"
+                     onchange="updateItem(${idx}, 'note', this.value)"
+                     onkeydown="handleRowKeydown(event, ${idx})">
+            </td>
+            <td class="no-print">
+              <button class="del-row-btn" onclick="deleteRow(${idx})" title="حذف السطر">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const singleBoardM2 = ((boardW * boardH) / 10000).toFixed(2);
+      const totalBoardArea = boardsCount * ((boardW * boardH) / 10000);
+      const efficiency = totalBoardArea > 0 ? ((totalArea / totalBoardArea) * 100).toFixed(1) : '0.0';
+      const wastePct = totalBoardArea > 0 ? (100 - parseFloat(efficiency)).toFixed(1) : '0.0';
+
+      document.getElementById('totalBoardsBadge').textContent = `إجمالي الألواح المطلوبة: ${boardsCount} ألواح`;
+      document.getElementById('kpiTotalQty').textContent = `${totalQty} قطعة`;
+      document.getElementById('kpiRowsSub').textContent = `${validRowCount} مقاس نشط في الجدول`;
+      document.getElementById('kpiBoardsCount').textContent = `${boardsCount} ألواح`;
+      document.getElementById('kpiBoardsSub').textContent = boardsCount > 0 ? grainTextMap[boardGrain] : 'أدخل المقاسات للبدء';
+
+      document.getElementById('kpiNetArea').textContent = `${totalArea.toFixed(2)} م²`;
+      document.getElementById('kpiGrossArea').textContent = `مساحة اللوح الواحد: ${singleBoardM2} م²`;
+      document.getElementById('kpiEfficiency').textContent = `${efficiency}%`;
+      document.getElementById('kpiWaste').textContent = `فضلات وهالك: ${wastePct}%`;
+
+      document.getElementById('footTotalQty').textContent = totalQty;
+      document.getElementById('footTotalArea').textContent = `${totalArea.toFixed(2)} م²`;
+      document.getElementById('footTotalBoards').textContent = `${boardsCount} ألواح`;
+
+      renderBoards(boards, boardW, boardH, boardGrain);
+    }
+
+    function renderBoards(boards, boardW, boardH, boardGrain) {
+      const container = document.getElementById('boardsContainer');
+
+      if (!boards.length) {
+        container.innerHTML = `
+          <div class="empty-state" style="grid-column: 1 / -1;">
+            لا توجد مقاسات مضافة حالياً — اكتب العرض والطول في الجدول أعلاه وسيظهر مخطط التقطيع فوراً.
+          </div>
+        `;
+        return;
+      }
+
+      const aspectRatio = boardH / boardW;
+      const canvasW = 264;
+      const canvasH = Math.round(canvasW * aspectRatio);
+
+      const boardGrainBanner = boardGrain === 'length'
+        ? `↕ اتجاه ثمرة اللوح: طولي (${boardH} سم رأسياً)`
+        : boardGrain === 'width'
+          ? `↔ اتجاه ثمرة اللوح: عرضي (${boardW} سم أفقياً)`
+          : `↻ اللوح سادة / بدون ثمرة (تدوير حر لتقليل الهالك)`;
+
+      container.innerHTML = boards.map((board, bIdx) => {
+        const piecesHTML = board.placed.map(p => {
+          const leftPct = (p.x / boardW) * 100;
+          const topPct = (p.y / boardH) * 100;
+          const widthPct = (p.pw / boardW) * 100;
+          const heightPct = (p.ph / boardH) * 100;
+
+          let extraClass = '';
+          if (p.grain === 'width') extraClass = ' cross-grain';
+          else if (p.grain === 'free') extraClass = ' highlight';
+
+          const grainIcon = p.grain === 'length' ? '↕ طولي' : (p.grain === 'width' ? '↔ عرضي' : '↻ حر');
+          const rotNote = p.rotated ? ' (مدوّر 90°)' : '';
+
+          return `
+            <div class="cut-piece${extraClass}"
+                 title="القطعة: ${p.label} سم | ثمرة: ${grainIcon}${rotNote}"
+                 style="left:${leftPct}%; top:${topPct}%; width:${widthPct}%; height:${heightPct}%;">
+              <div>${p.label}</div>
+              ${p.ph >= 26 ? `<span class="grain-tag">${grainIcon}${p.rotated ? ' ↻' : ''}</span>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        const summaryMap = {};
+        board.placed.forEach(p => {
+          const gLabel = p.grain === 'length' ? 'طولي ↕' : (p.grain === 'width' ? 'عرضي ↔' : 'حر ↻');
+          const key = `${p.label} سم (${gLabel})`;
+          summaryMap[key] = (summaryMap[key] || 0) + 1;
+        });
+        const summaryItems = Object.entries(summaryMap)
+          .map(([desc, count]) => `<li><strong>${desc}</strong> — العدد: <strong>${count}</strong></li>`)
+          .join('');
+
+        const usedArea = board.placed.reduce((acc, p) => acc + (p.pw * p.ph), 0);
+        const utilPct = ((usedArea / (boardW * boardH)) * 100).toFixed(0);
+
+        return `
+          <div class="board-card">
+            <div class="board-header">
+              <div class="board-title">اللوح رقم (${bIdx + 1})</div>
+              <div class="board-meta">${board.placed.length} قطعة | استغلال ${utilPct}%</div>
+            </div>
+            <div class="grain-note">${boardGrainBanner}</div>
+            <div class="board-visual-wrap">
+              <div class="board-canvas" style="width:${canvasW}px; height:${canvasH}px;">
+                ${piecesHTML}
+              </div>
+            </div>
+            <div class="board-notes">
+              <ul>${summaryItems}</ul>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    recalculateAll();
+  </script>
+</body>
+</html>

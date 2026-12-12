@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #F7F5F2;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F1ECE5;
+  --color-border-warm: #E5DED3;
+  --color-ink: #1F1C18;
+  --color-ink-muted: #665E54;
+  --color-walnut: #8B5A2B;
+  --color-walnut-dark: #6F451E;
+  --color-walnut-soft: #F3EAE0;
+  --color-workshop-green: #1F6E4A;
+  --color-workshop-green-soft: #E5F3EC;
+  --color-cross-blue: #2B5B9E;
+  --color-cross-blue-soft: #E8F0FA;
+  --color-amber-warn: #B4690E;
+  --color-amber-soft: #FEF5E7;
+  --color-danger: #B91C1C;
+  --color-danger-soft: #FEF2F2;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    min-height: 100dvh;
+    overflow-x: hidden;
+    transition: background-color 200ms ease;
+  }
+
+  input[type="number"] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.waste-hatch {
+  background-image: repeating-linear-gradient(
+    45deg,
+    #F9F8F6,
+    #F9F8F6 7px,
+    #ECE6DC 7px,
+    #ECE6DC 14px
+  );
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D6CEC2;
+  border-radius: 9999px;
+}
+
+/* Print / PDF A4 Layout */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    color: #1F1C18 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-break-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

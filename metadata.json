@@ -1,0 +1,6 @@
+{
+  "name": "تقطيع ألواح — مخطط النجار",
+  "description": "تطبيق أندرويد يعمل بدون إنترنت لتقطيع ألواح الخشب والكونتر والـ MDF، وحساب شريط الحرف والتكلفة، وإدارة مشاريع العملاء بوضع ورشة تفاعلي.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
