@@ -56,94 +56,15 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Export & Share Card */}
-      <section className="rounded-2xl bg-surface border border-border-warm p-4 space-y-3">
-        <div>
-          <h2 className="text-base font-extrabold text-ink">تصدير ومشاركة المشروع الحالي</h2>
-          <p className="text-xs font-semibold text-ink-muted mt-0.5">
-            أرسل كشف المقاسات والألواح والتكلفة مباشرة على واتساب أو احفظه كملف PDF للطباعة
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <button
-            type="button"
-            onClick={onShareWhatsApp}
-            className="min-h-[48px] px-4 rounded-xl bg-workshop-green text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 hover:brightness-95 active:scale-[0.98] transition cursor-pointer"
-          >
-            <Share2 className="w-4 h-4 shrink-0" />
-            <span>مشاركة عبر واتساب</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onPrintPdf}
-            className="min-h-[48px] px-4 rounded-xl bg-walnut text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 hover:bg-walnut-dark active:scale-[0.98] transition cursor-pointer"
-          >
-            <Printer className="w-4 h-4 shrink-0" />
-            <span>طباعة / حفظ PDF</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onCopyReport}
-            className="min-h-[48px] px-4 rounded-xl border border-border-warm bg-canvas text-ink text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-surface-subtle active:scale-[0.98] transition cursor-pointer"
-          >
-            <FileText className="w-4 h-4 shrink-0 text-walnut" />
-            <span>نسخ الكشف كنص</span>
-          </button>
-        </div>
-      </section>
-
-      {/* Active Project Details Editor */}
-      <section className="rounded-2xl bg-surface border border-border-warm p-4 space-y-3">
-        <h3 className="text-sm font-extrabold text-ink">بيانات المشروع المفتوح حالياً</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label className="block text-xs font-bold text-ink-muted mb-1">اسم المشروع</label>
-            <input
-              type="text"
-              value={activeProject.name}
-              onChange={(e) => onUpdateActiveProject({name: e.target.value})}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-border-warm bg-canvas text-sm font-bold text-ink focus:outline-none focus:border-walnut"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-ink-muted mb-1">اسم العميل</label>
-            <input
-              type="text"
-              placeholder="مثال: أ. محمود عبد الله"
-              value={activeProject.clientName}
-              onChange={(e) => onUpdateActiveProject({clientName: e.target.value})}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-border-warm bg-canvas text-sm font-semibold text-ink focus:outline-none focus:border-walnut"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-ink-muted mb-1">العملة</label>
-            <select
-              value={activeProject.currency}
-              onChange={(e) => onUpdateActiveProject({currency: e.target.value})}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-border-warm bg-canvas text-sm font-bold text-ink focus:outline-none focus:border-walnut"
-            >
-              {CURRENCY_OPTIONS.map((cur) => (
-                <option key={cur} value={cur}>
-                  {cur}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </section>
-
-      {/* Saved Projects List */}
+      {/* Saved Projects List (Home Screen) */}
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-extrabold text-ink">
-              مشاريع العملاء المحفوظة ({projects.length})
+            <h2 className="text-base sm:text-lg font-extrabold text-ink">
+              اختيار المشروع ({projects.length})
             </h2>
             <p className="text-xs font-semibold text-ink-muted">
-              جميع المشاريع محفوظة محلياً على هاتفك وتعمل بدون إنترنت
+              اختر مشروعاً للعمل عليه أو أنشئ مشروعاً جديداً — جميع المشاريع محفوظة محلياً على هاتفك
             </p>
           </div>
 
@@ -212,15 +133,13 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2 pt-2 border-t border-border-warm/70">
-                  {!isActive && (
-                    <button
-                      type="button"
-                      onClick={() => onSelectProject(proj.id)}
-                      className="flex-1 min-h-[42px] px-3 rounded-xl bg-walnut text-white text-xs font-bold hover:bg-walnut-dark transition cursor-pointer"
-                    >
-                      فتح المشروع
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => onSelectProject(proj.id)}
+                    className="flex-1 min-h-[42px] px-3 rounded-xl bg-walnut text-white text-xs font-bold hover:bg-walnut-dark transition cursor-pointer"
+                  >
+                    {isActive ? 'متابعة المشروع' : 'فتح المشروع'}
+                  </button>
 
                   <button
                     type="button"
@@ -267,6 +186,85 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
               </div>
             );
           })}
+        </div>
+      </section>
+
+      {/* Active Project Details Editor */}
+      <section className="rounded-2xl bg-surface border border-border-warm p-4 space-y-3">
+        <h3 className="text-sm font-extrabold text-ink">بيانات المشروع المفتوح حالياً</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label className="block text-xs font-bold text-ink-muted mb-1">اسم المشروع</label>
+            <input
+              type="text"
+              value={activeProject.name}
+              onChange={(e) => onUpdateActiveProject({name: e.target.value})}
+              className="w-full min-h-[44px] px-3 rounded-xl border border-border-warm bg-canvas text-sm font-bold text-ink focus:outline-none focus:border-walnut"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-ink-muted mb-1">اسم العميل</label>
+            <input
+              type="text"
+              placeholder="مثال: أ. محمود عبد الله"
+              value={activeProject.clientName}
+              onChange={(e) => onUpdateActiveProject({clientName: e.target.value})}
+              className="w-full min-h-[44px] px-3 rounded-xl border border-border-warm bg-canvas text-sm font-semibold text-ink focus:outline-none focus:border-walnut"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-ink-muted mb-1">العملة</label>
+            <select
+              value={activeProject.currency}
+              onChange={(e) => onUpdateActiveProject({currency: e.target.value})}
+              className="w-full min-h-[44px] px-3 rounded-xl border border-border-warm bg-canvas text-sm font-bold text-ink focus:outline-none focus:border-walnut"
+            >
+              {CURRENCY_OPTIONS.map((cur) => (
+                <option key={cur} value={cur}>
+                  {cur}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </section>
+
+      {/* Export & Share Card */}
+      <section className="rounded-2xl bg-surface border border-border-warm p-4 space-y-3">
+        <div>
+          <h2 className="text-base font-extrabold text-ink">تصدير ومشاركة المشروع الحالي</h2>
+          <p className="text-xs font-semibold text-ink-muted mt-0.5">
+            أرسل كشف المقاسات والألواح والتكلفة مباشرة على واتساب أو احفظه كملف PDF للطباعة
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button
+            type="button"
+            onClick={onShareWhatsApp}
+            className="min-h-[48px] px-4 rounded-xl bg-workshop-green text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 hover:brightness-95 active:scale-[0.98] transition cursor-pointer"
+          >
+            <Share2 className="w-4 h-4 shrink-0" />
+            <span>مشاركة عبر واتساب</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onPrintPdf}
+            className="min-h-[48px] px-4 rounded-xl bg-walnut text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 hover:bg-walnut-dark active:scale-[0.98] transition cursor-pointer"
+          >
+            <Printer className="w-4 h-4 shrink-0" />
+            <span>طباعة / حفظ PDF</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onCopyReport}
+            className="min-h-[48px] px-4 rounded-xl border border-border-warm bg-canvas text-ink text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-surface-subtle active:scale-[0.98] transition cursor-pointer"
+          >
+            <FileText className="w-4 h-4 shrink-0 text-walnut" />
+            <span>نسخ الكشف كنص</span>
+          </button>
         </div>
       </section>
 

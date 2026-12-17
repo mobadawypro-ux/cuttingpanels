@@ -48,10 +48,10 @@ import {printDocument} from './utils/nativePrint';
 const THEME_SYNC_STORAGE_KEY = 'panel_cut_android_pwa_sync_theme_v1';
 
 const NAV_TABS: Array<{id: AppTab; label: string; shortLabel: string; icon: React.FC<{className?: string}>}> = [
+  {id: 'projects', label: 'المشاريع', shortLabel: 'المشاريع', icon: FolderKanban},
   {id: 'sizes', label: 'المقاسات', shortLabel: 'المقاسات', icon: Ruler},
   {id: 'diagrams', label: 'المخططات والقص', shortLabel: 'المخططات', icon: LayoutGrid},
   {id: 'costs', label: 'الشريط والتكلفة', shortLabel: 'التكلفة', icon: Calculator},
-  {id: 'projects', label: 'المشاريع والمشاركة', shortLabel: 'المشاريع', icon: FolderKanban},
 ];
 
 export default function App() {
@@ -66,8 +66,8 @@ export default function App() {
     return '';
   });
   const [activeMaterialId, setActiveMaterialId] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<AppTab>('sizes');
-  const activeTabRef = useRef<AppTab>('sizes');
+  const [activeTab, setActiveTab] = useState<AppTab>('projects');
+  const activeTabRef = useRef<AppTab>('projects');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
   const showPrintPreviewRef = useRef(false);
@@ -181,8 +181,8 @@ export default function App() {
     CapApp.addListener('backButton', ({canGoBack}) => {
       if (showPrintPreviewRef.current) {
         setShowPrintPreview(false);
-      } else if (activeTabRef.current !== 'sizes') {
-        setActiveTab('sizes');
+      } else if (activeTabRef.current !== 'projects') {
+        setActiveTab('projects');
       } else if (canGoBack) {
         window.history.back();
       } else {
@@ -428,7 +428,7 @@ export default function App() {
           {/* Zone 1: Brand Title */}
           <button
             type="button"
-            onClick={() => setActiveTab('sizes')}
+            onClick={() => setActiveTab('projects')}
             className="text-base sm:text-lg font-extrabold text-walnut-dark tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
           >
             تقطيع ألواح
@@ -475,42 +475,42 @@ export default function App() {
 
       {/* Main Content Container */}
       <main className="no-print flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-24 lg:pb-10 space-y-4">
-        {/* Quiet Project Context Row + Material Switcher */}
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <button
-              type="button"
-              onClick={() => setActiveTab('projects')}
-              className="text-right group cursor-pointer"
-              title="اضغط للتبديل بين مشاريع العملاء"
-            >
-              <div className="text-base sm:text-xl font-extrabold text-ink group-hover:text-walnut transition-colors">
-                {activeProject.name}
-              </div>
-              <div className="text-xs font-semibold text-ink-muted">
-                {activeProject.clientName ? `${activeProject.clientName} · ` : ''}
-                {activeProject.materials.length} خامة · محفوظ محلياً على الجهاز
-              </div>
-            </button>
-
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <div className="text-xs font-extrabold text-walnut-dark tabular-nums">
-                {activePack.boardsCount} لوح · {activePack.totalQty} قطعة ·{' '}
-                {activePack.grossEdgeMeters.toFixed(1)} م شريط
-              </div>
+        {/* Quiet Project Context Row + Material Switcher (hidden on project selection home screen) */}
+        {activeTab !== 'projects' && (
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
               <button
                 type="button"
-                onClick={() => setShowPrintPreview(true)}
-                className="min-h-[38px] px-3 rounded-xl border border-border-warm bg-surface text-ink text-xs font-bold inline-flex items-center gap-1.5 hover:bg-surface-subtle transition cursor-pointer whitespace-nowrap"
-                title="معاينة وطباعة تقرير التقطيع A4 / PDF"
+                onClick={() => setActiveTab('projects')}
+                className="text-right group cursor-pointer"
+                title="اضغط للتبديل بين مشاريع العملاء"
               >
-                <Printer className="w-3.5 h-3.5 text-walnut" />
-                <span>طباعة / PDF</span>
+                <div className="text-base sm:text-xl font-extrabold text-ink group-hover:text-walnut transition-colors">
+                  {activeProject.name}
+                </div>
+                <div className="text-xs font-semibold text-ink-muted">
+                  {activeProject.clientName ? `${activeProject.clientName} · ` : ''}
+                  {activeProject.materials.length} خامة · محفوظ محلياً على الجهاز
+                </div>
               </button>
-            </div>
-          </div>
 
-          {activeTab !== 'projects' && (
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <div className="text-xs font-extrabold text-walnut-dark tabular-nums">
+                  {activePack.boardsCount} لوح · {activePack.totalQty} قطعة ·{' '}
+                  {activePack.grossEdgeMeters.toFixed(1)} م شريط
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPrintPreview(true)}
+                  className="min-h-[38px] px-3 rounded-xl border border-border-warm bg-surface text-ink text-xs font-bold inline-flex items-center gap-1.5 hover:bg-surface-subtle transition cursor-pointer whitespace-nowrap"
+                  title="معاينة وطباعة تقرير التقطيع A4 / PDF"
+                >
+                  <Printer className="w-3.5 h-3.5 text-walnut" />
+                  <span>طباعة / PDF</span>
+                </button>
+              </div>
+            </div>
+
             <MaterialStrip
               materials={activeProject.materials}
               activeMaterialId={activeMaterial.id}
@@ -521,8 +521,8 @@ export default function App() {
               syncThemeWithWood={syncThemeWithWood}
               onToggleSyncTheme={setSyncThemeWithWood}
             />
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Active View */}
         {activeTab === 'sizes' && (
